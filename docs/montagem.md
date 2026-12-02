@@ -4,7 +4,7 @@
 
 ![Esquema elétrico original do projeto](../images/diagramas/esquema-original.png)
 
-Esquema escolar do carrinho, fornecido pelo autor do projeto. O desenho identifica a ponte H como “L398M”; outros documentos a chamam de L298M ou mini L298N. Ele também inclui LEDs e diodos que não são controlados pelo firmware atual. A imagem é mantida como referência do projeto, sem tratá-la como um diagrama revisado de ligação.
+Esquema escolar do carrinho. O desenho identifica a ponte H como “L398M”; Ele também inclui LEDs e diodos que não são controlados pelo firmware atual. A imagem é mantida como referência do projeto, sem tratá-la como um diagrama revisado de ligação.
 
 ## Ligações de controle
 
