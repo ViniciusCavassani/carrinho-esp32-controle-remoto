@@ -1,76 +1,43 @@
 # Carrinho de controle remoto com ESP32
 
+[English](README.en.md) · [Firmware](firmware/wifi-bluetooth/carrinho_wifi_bluetooth.ino) · [Montagem](docs/montagem.md) · [Materiais](docs/lista-de-materiais.md)
 
-Este é meu projeto de carrinho de controle remoto, desenvolvido durante o curso técnico de Eletrônica. O firmware publicado reúne duas formas de controle: uma página web acessada pela rede Wi-Fi criada pelo ESP32 e comandos enviados por Bluetooth Classic usando um aplicativo de celular.
+Desenvolvi este carrinho no curso técnico de Eletrônica. Uma página local e um aplicativo Bluetooth enviam os mesmos cinco comandos ao ESP32. Cada comando gera uma combinação de sinais para a ponte H.
 
-## O que o firmware oferece
+> **Estado do projeto.** O carrinho foi construído. A compilação e o funcionamento do firmware combinado ainda precisam de validação. A perda de conexão não provoca parada automática. Para verificar os comandos, mantenha os motores desconectados.
 
-- Controle de avanço, ré, giro à esquerda, giro à direita e parada.
-- Página web local servida pelo próprio ESP32.
-- Controle Bluetooth Serial (SPP) com comandos de um caractere.
-- Os dois serviços são iniciados pelo mesmo sketch.
+## Duas entradas, um controle
 
-## Como usar
+```mermaid
+flowchart TD
+    W["Página local"] -->|Wi-Fi| H["Servidor HTTP"]
+    B["Aplicativo"] -->|Bluetooth Classic| S["Serial SPP"]
+    H --> C["Comando de movimento"]
+    S --> C
+    C --> P["GPIOs 19, 18, 5 e 4"]
+    P --> M["Ponte H"]
+```
 
-### Wi-Fi
+A última instrução processada determina as saídas. Não há prioridade entre os controles. A mensagem da página indica o envio do comando. A confirmação de movimento exige observação independente.
 
-1. Grave o firmware em uma placa ESP32 compatível.
-2. Conecte o celular à rede **Carrinho_ESP32**.
-3. Abra no navegador o endereço exibido no Monitor Serial. O ponto de acesso do ESP32 normalmente usa **192.168.4.1**.
-4. Use os botões da página para controlar o carrinho.
+## Preparar a demonstração
 
-A rede é criada pelo ESP32; não precisa estar conectada ao roteador doméstico. A senha inicial do sketch é **carrinho123**. Troque esse valor no código antes de usar.
+1. Confira o [esquema e as divergências de identificação](docs/montagem.md#esquema-original). O desenho não documenta toda a alimentação.
+2. Use uma placa com suporte a Bluetooth Classic SPP. Instale o core ESP32 na Arduino IDE. Abra o [sketch](firmware/wifi-bluetooth/carrinho_wifi_bluetooth.ino) em uma cópia local. Se a IDE solicitar, aceite criar a pasta `carrinho_wifi_bluetooth` para o arquivo de mesmo nome.
+3. Configure uma senha própria na cópia local antes de ativar o ponto de acesso. Selecione placa e porta, verifique a compilação e registre a versão do core.
+4. Com os motores desconectados, abra o Monitor Serial em 115200 baud. Teste cada interface separadamente com a [tabela de sinais](docs/montagem.md#comandos).
 
-### Bluetooth
+| Controle | Como acessar |
+| --- | --- |
+| Wi-Fi | Conecte-se à rede local `Carrinho_ESP32`. Abra o endereço exibido no Monitor Serial. O roteador doméstico não participa. |
+| Bluetooth Classic | Pareie com `Carrinho_ESP32_RC`. Em um cliente SPP, associe os botões a `F`, `B`, `L`, `R` e `S`. |
 
-1. Pareie o celular com **Carrinho_ESP32_RC**.
-2. No aplicativo [Arduino Bluetooth Controller](https://play.google.com/store/apps/details?id=com.giristudio.hc05.bluetooth.arduino.control), configure os botões para enviar os caracteres abaixo.
-3. Conecte ao dispositivo e use os controles configurados.
+O funcionamento simultâneo das duas interfaces precisa de ensaio. A [documentação de coexistência](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-guides/coexist.html) descreve restrições para essa combinação.
 
-| Caractere | Ação |
-|---|---|
-| F | Avançar |
-| B | Recuar |
-| L | Girar à esquerda |
-| R | Girar à direita |
-| S | Parar |
+## Próximos passos
 
-O firmware lê comandos de Bluetooth Serial. O aplicativo precisa enviar exatamente os caracteres indicados.
+- [ ] [Confirmar a ponte H e registrar os ensaios](https://github.com/ViniciusCavassani/carrinho-esp32-controle-remoto/issues/1).
+- [ ] Documentar a distribuição da alimentação e a orientação real dos motores.
+- [ ] Avaliar uma parada automática por perda de comandos antes de testar o carrinho em movimento.
 
-## Ligações de controle documentadas
-
-| Entrada da ponte H | GPIO do ESP32 |
-|---|---:|
-| IN1 | 19 |
-| IN2 | 18 |
-| IN3 | 5 |
-| IN4 | 4 |
-
-Esses GPIOs aparecem no sketch Bluetooth enviado para o projeto e no esquema escolar. A lista de componentes está em [docs/lista-de-materiais.md](docs/lista-de-materiais.md), e as instruções de montagem com o esquema estão em [docs/montagem.md](docs/montagem.md#esquema-original).
-
-## Preparar e gravar
-
-- Instale o Arduino IDE e o suporte de placas ESP32.
-- Use uma placa que ofereça Bluetooth Classic com SPP; nem todos os modelos ESP32 têm esse recurso.
-- Abra [firmware/wifi-bluetooth/carrinho_wifi_bluetooth.ino](firmware/wifi-bluetooth/carrinho_wifi_bluetooth.ino), selecione o modelo correto da placa e grave o sketch.
-- Altere a senha do ponto de acesso antes de usar.
-
-O sketch usa Wi-Fi, servidor web e Bluetooth Serial fornecidos pelo core Arduino para ESP32.
-
-## Estado e limitações
-
-O firmware contém os dois meios de controle, mas a compilação e a operação no carrinho físico ainda não foram verificadas nesta publicação. A documentação da Espressif classifica Wi-Fi SoftAP conectado junto com Bluetooth Classic conectado como suportado, com desempenho instável; por isso, o uso simultâneo ainda precisa de ensaio no carrinho. Se os dois controles enviarem comandos, o último comando processado define o estado dos motores. O firmware não para automaticamente quando uma conexão cai.
-
-Os documentos do projeto identificam a ponte H como L298M no esquema e mini L298N na lista de materiais. A pinagem de sinal está documentada acima; o caminho de alimentação não está detalhado o bastante para reproduzir com segurança apenas por este README.
-
-## Arquivos
-
-- [Firmware Wi-Fi e Bluetooth](firmware/wifi-bluetooth/carrinho_wifi_bluetooth.ino)
-- [Lista de materiais](docs/lista-de-materiais.md)
-- [Montagem e uso](docs/montagem.md)
-- [Autoria e créditos](docs/creditos.md)
-- [Referências consultadas](docs/referencias.md)
-
-## Autoria
-
-O carrinho e o projeto escolar são meus. As referências externas serviram para consulta técnica e inspiração de organização; elas não são a origem do projeto. Veja [docs/creditos.md](docs/creditos.md) e [docs/referencias.md](docs/referencias.md).
+[Autoria e créditos](docs/creditos.md) · [Referências consultadas](docs/referencias.md)

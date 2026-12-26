@@ -1,59 +1,42 @@
-# Montagem e uso
+# Montagem e verificação do controlador
+
+[Início](../README.md) · [Lista de materiais](lista-de-materiais.md) · [Firmware](../firmware/wifi-bluetooth/carrinho_wifi_bluetooth.ino)
 
 ## Esquema original
 
-![Esquema elétrico original do projeto](../images/diagramas/esquema-original.png)
+![Esquema escolar com ESP32, ponte H, LEDs e conectores](../images/diagramas/esquema-original.png)
 
-Esquema escolar do carrinho. O desenho identifica a ponte H como “L398M”; Ele também inclui LEDs e diodos que não são controlados pelo firmware atual. A imagem é mantida como referência do projeto, sem tratá-la como um diagrama revisado de ligação.
+| Registro | Identificação |
+| --- | --- |
+| Legenda de U1 na imagem | L398M |
+| Lista ilustrada | mini L298N |
+| Referências anteriores do projeto | L298M |
 
-## Ligações de controle
+Ainda é preciso conferir a inscrição do componente físico. O desenho também inclui LEDs e diodos. O firmware controla os quatro sinais da ponte e não oferece comandos independentes para os LEDs.
 
-O esquema escolar e o sketch Bluetooth enviado para o projeto usam os seguintes pinos:
-
-| Sinal da ponte H | GPIO do ESP32 |
-|---|---:|
-| IN1 | 19 |
-| IN2 | 18 |
-| IN3 | 5 |
-| IN4 | 4 |
-
-O sketch identifica o motor A como direito e o motor B como esquerdo. Essa convenção foi mantida no firmware publicado.
-
-## Componentes registrados
-
-A [lista de materiais](lista-de-materiais.md) reúne todos os itens dos documentos escolares. A bateria indicada é Ni-MH de 6 V e 2700 mAh.
-
-Os documentos fornecem os sinais de controle, mas não descrevem por completo a distribuição de alimentação entre bateria, driver e ESP32. Por isso, esta página registra a pinagem e os componentes sem inventar uma ligação de alimentação.
-
-## Controle por Wi-Fi
-
-O firmware cria o ponto de acesso **Carrinho_ESP32** e hospeda uma página de controle.
-
-1. Grave o firmware em uma placa ESP32 compatível.
-2. Conecte o celular à rede Carrinho_ESP32.
-3. Abra no navegador o endereço IP mostrado no Monitor Serial; o endereço padrão costuma ser 192.168.4.1.
-4. Use os botões da página.
-
-A senha inicial é **carrinho123**. Altere-a no sketch antes de usar.
-
-## Controle por Bluetooth
-
-O firmware anuncia o dispositivo **Carrinho_ESP32_RC** por Bluetooth Classic Serial (SPP). No aplicativo [Arduino Bluetooth Controller](https://play.google.com/store/apps/details?id=com.giristudio.hc05.bluetooth.arduino.control), configure os controles para enviar F, B, L, R e S.
+A lista registra uma bateria Ni-MH de 6 V e 2700 mAh. O desenho disponível não esclarece por completo a distribuição da alimentação entre bateria, ESP32 e driver. Confira o módulo real antes de planejar a alimentação.
 
 ## Comandos
 
-| Comando | Ação no firmware |
-|---|---|
-| F | Aciona os motores para avançar |
-| B | Aciona os motores para recuar |
-| L | Aciona os motores em sentidos opostos para girar à esquerda |
-| R | Aciona os motores em sentidos opostos para girar à direita |
-| S | Coloca IN1, IN2, IN3 e IN4 em LOW |
+A ordem das colunas segue o [firmware](../firmware/wifi-bluetooth/carrinho_wifi_bluetooth.ino). **1** representa nível alto e **0** representa nível baixo. O sentido físico depende da montagem.
 
-Os comandos L e R foram corrigidos em relação ao sketch recebido: agora acionam os dois motores em sentidos opostos para realizar o giro no lugar.
+| Caractere | Ação solicitada | IN1 · GPIO 19 | IN2 · GPIO 18 | IN3 · GPIO 5 | IN4 · GPIO 4 |
+| --- | --- | ---: | ---: | ---: | ---: |
+| F | Frente | 1 | 0 | 0 | 1 |
+| B | Ré | 0 | 1 | 1 | 0 |
+| L | Girar à esquerda | 1 | 0 | 1 | 0 |
+| R | Girar à direita | 0 | 1 | 0 | 1 |
+| S | Parar | 0 | 0 | 0 | 0 |
 
-## Estado do firmware
+## Verificação proposta
 
-O mesmo sketch inicia Wi-Fi e Bluetooth. Se os dois meios enviarem comandos, o último comando processado controla os motores; não existe prioridade entre eles. A Espressif classifica a coexistência de SoftAP conectado e Bluetooth Classic conectado como suportada, mas com desempenho instável. O firmware não tem parada automática quando a conexão cai.
+Os valores da tabela vêm da leitura do programa. A validação física segue pendente. Mantenha os motores desconectados durante os testes dos sinais.
 
-A compilação e a operação no carrinho físico ainda não foram verificadas nesta publicação.
+1. Registre placa, core, revisão do sketch e resultado da compilação.
+2. Verifique as quatro saídas logo após a partida. O comando inicial é de parada.
+3. Pela página local, compare cada comando com a tabela e retorne a `S` após cada caso.
+4. Repita com Bluetooth SPP. Registre qual caractere o aplicativo enviou.
+5. Observe a perda de comunicação com os motores ainda desconectados. Não conte com uma parada automática.
+6. Se avaliar os dois meios juntos, anote a ordem dos comandos no Monitor Serial. Compare os níveis medidos com a última instrução processada.
+
+Registre interface, comando, níveis previstos, níveis observados e resultado. Deixe a validação de movimento pendente até verificar a montagem e o comportamento na perda de controle.
