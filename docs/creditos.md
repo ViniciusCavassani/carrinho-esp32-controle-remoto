@@ -10,7 +10,7 @@ Este é o carrinho que desenvolvi como projeto escolar de Eletrônica. A ideia, 
 
 O sketch Bluetooth enviado por Vinícius serviu de base para esta versão do firmware. A versão publicada reúne o controle Bluetooth com uma interface web pela rede Wi-Fi do ESP32. Também corrige o erro de sintaxe em LOW e altera os comandos de giro para acionar os motores em sentidos opostos.
 
-A compilação e o funcionamento no carrinho físico ainda não foram validados nesta publicação. O estado atual está descrito no README e em montagem.md.
+A versão atual inclui parada por perda de comandos e arbitragem entre Wi-Fi e Bluetooth. A compilação para ESP32 e os testes de lógica estão documentados em [montagem.md](montagem.md). A validação no carrinho físico segue pendente.
 
 ## Referências
 

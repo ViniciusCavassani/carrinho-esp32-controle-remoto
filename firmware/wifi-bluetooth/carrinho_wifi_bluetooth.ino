@@ -1,4 +1,6 @@
 #include <Arduino.h>
+#include <esp_timer.h>
+#include "Controle.h"
 #include <WiFi.h>
 #include <WebServer.h>
 #include "BluetoothSerial.h"
@@ -64,40 +66,39 @@ void girarDireita() {
   digitalWrite(IN4, HIGH);
 }
 
-void processarComando(char comando) {
-  switch (comando) {
-    case 'F':
-      moverFrente();
-      break;
-    case 'B':
-      moverTras();
-      break;
-    case 'L':
-      girarEsquerda();
-      break;
-    case 'R':
-      girarDireita();
-      break;
-    case 'S':
-      parar();
-      break;
-    default:
-      // Ignora CR/LF comuns em terminais seriais; outros caracteres param os motores.
-      if (comando != '\r' && comando != '\n') {
-        Serial.print("Comando inválido: ");
-        Serial.println(comando);
-        parar();
-      }
-      return;
-  }
+Controle controle;
+portMUX_TYPE trava = portMUX_INITIALIZER_UNLOCKED;
+esp_timer_handle_t vigia = nullptr;
+bool bluetoothPronto = false;
 
-  Serial.print("Comando executado: ");
-  Serial.println(comando);
+// Executado na tarefa do esp_timer, mesmo se o servidor HTTP estiver esperando.
+void vigiarMotores(void*) {
+  portENTER_CRITICAL(&trava);
+  if (controle.expirar(millis())) parar();
+  portEXIT_CRITICAL(&trava);
 }
 
-void enviarComandoDaWeb(char comando) {
-  processarComando(comando);
-  server.send(200, "text/plain", "OK");
+void desconectar(Canal canal) {
+  portENTER_CRITICAL(&trava);
+  if (controle.desconectar(canal)) parar();
+  portEXIT_CRITICAL(&trava);
+}
+
+Resposta processarComando(char comando, Canal origem, bool renovar = false) {
+  portENTER_CRITICAL(&trava);
+  const char anterior = controle.comando;
+  Resposta resultado = controle.receber(comando, origem, millis(), renovar);
+  if (controle.comando != anterior) {
+    parar();
+    switch (controle.comando) {
+      case 'F': moverFrente(); break;
+      case 'B': moverTras(); break;
+      case 'L': girarEsquerda(); break;
+      case 'R': girarDireita(); break;
+    }
+  }
+  portEXIT_CRITICAL(&trava);
+  return resultado;
 }
 
 void handleRoot() {
@@ -111,31 +112,93 @@ void handleRoot() {
   <style>
     body { font-family: sans-serif; text-align: center; margin: 2rem auto; max-width: 32rem; }
     .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: .7rem; }
-    button { min-height: 4rem; font-size: 1.1rem; }
+    button { touch-action: none; user-select: none; min-height: 4rem; font-size: 1.1rem; }
     .stop { background: #b42318; color: white; }
   </style>
 </head>
 <body>
   <h1>Carrinho ESP32</h1>
-  <p>Controle pela rede Wi-Fi do ESP32.</p>
+  <p>Segure uma direção para mover. Solte para parar.</p>
   <div class="grid">
-    <span></span><button onclick="sendCommand('F')">Frente</button><span></span>
-    <button onclick="sendCommand('L')">Girar à esquerda</button>
-    <button class="stop" onclick="sendCommand('S')">Parar</button>
-    <button onclick="sendCommand('R')">Girar à direita</button>
-    <span></span><button onclick="sendCommand('B')">Ré</button><span></span>
+    <span></span><button data-move="F">Frente</button><span></span>
+    <button data-move="L">Girar à esquerda</button>
+    <button class="stop">Parar</button>
+    <button data-move="R">Girar à direita</button>
+    <span></span><button data-move="B">Ré</button><span></span>
   </div>
-  <p id="status" aria-live="polite"></p>
+  <p id="status" aria-live="polite">Parado</p>
   <script>
-    async function sendCommand(command) {
-      const status = document.getElementById('status');
+    const estado = document.getElementById('status');
+    let gesto = null;
+
+    async function enviar(valor, renovar = false) {
+      const cancelamento = new AbortController();
+      const limite = setTimeout(() => cancelamento.abort(), 350);
       try {
-        await fetch('/cmd?value=' + command);
-        status.textContent = 'Comando enviado: ' + command;
-      } catch (error) {
-        status.textContent = 'Não foi possível enviar o comando.';
+        const resposta = await fetch('/cmd?value=' + valor + (renovar ? '&renovar=1' : ''), {
+          method: 'POST', cache: 'no-store', signal: cancelamento.signal
+        });
+        if (resposta.status === 409) throw new Error('Outro controle está ativo.');
+        if (resposta.status === 410) throw new Error('Movimento encerrado.');
+        if (!resposta.ok) throw new Error('Comando recusado.');
+      } finally {
+        clearTimeout(limite);
       }
     }
+
+    function parar(forcar = false) {
+      if (!gesto && !forcar) return;
+      const anterior = gesto;
+      gesto = null;
+      if (anterior) clearTimeout(anterior.timer);
+      estado.textContent = 'Parada solicitada.';
+      enviar('S').catch(() => {
+        if (!gesto) estado.textContent = 'Sem confirmação de parada.';
+      });
+    }
+
+    async function repetir(atual) {
+      try {
+        await enviar(atual.valor, atual.renovar);
+        atual.renovar = true;
+        if (gesto !== atual) return;
+        estado.textContent = 'Comando aceito: ' + atual.valor;
+        atual.timer = setTimeout(() => repetir(atual), 120);
+      } catch (erro) {
+        if (gesto !== atual) return;
+        gesto = null;
+        estado.textContent = ['Outro controle está ativo.', 'Movimento encerrado.'].includes(erro.message)
+          ? erro.message : 'Sem resposta. Solte e tente novamente.';
+      }
+    }
+
+    function iniciar(botao, id) {
+      if (gesto || document.hidden) return;
+      gesto = { botao, valor: botao.dataset.move, id, renovar: false };
+      repetir(gesto);
+    }
+
+    for (const botao of document.querySelectorAll('[data-move]')) {
+      botao.oncontextmenu = e => e.preventDefault();
+      botao.onpointerdown = e => {
+        if (e.button !== 0 || !e.isPrimary) return;
+        botao.setPointerCapture(e.pointerId);
+        iniciar(botao, e.pointerId);
+      };
+      botao.onpointerup = botao.onpointercancel = botao.onlostpointercapture = e => {
+        if (gesto && gesto.id === e.pointerId) parar();
+      };
+      botao.onkeydown = e => {
+        if (e.key !== ' ' && e.key !== 'Enter') return;
+        e.preventDefault();
+        if (!e.repeat) iniciar(botao, e.key);
+      };
+      botao.onkeyup = e => { if (gesto && gesto.id === e.key) parar(); };
+      botao.onblur = () => { if (gesto && gesto.botao === botao) parar(); };
+    }
+    document.querySelector('.stop').onclick = () => parar(true);
+    window.onblur = window.onpagehide = () => parar();
+    document.onvisibilitychange = () => { if (document.hidden) parar(); };
   </script>
 </body>
 </html>)rawliteral";
@@ -143,12 +206,18 @@ void handleRoot() {
 }
 
 void handleWebCommand() {
-  if (!server.hasArg("value") || server.arg("value").length() != 1) {
-    server.send(400, "text/plain", "Use um comando: F, B, L, R ou S.");
-    return;
+  const String valor = server.arg("value");
+  Resposta resultado = processarComando(valor.length() == 1 ? valor[0] : '?', Canal::Web, server.hasArg("renovar"));
+  server.sendHeader("Cache-Control", "no-store");
+  if (resultado == Resposta::Ocupado) {
+    server.send(409, "text/plain", "Outro controle ativo");
+  } else if (resultado == Resposta::Expirado) {
+    server.send(410, "text/plain", "Comando expirado");
+  } else if (resultado == Resposta::Aceito) {
+    server.send(200, "text/plain", "OK");
+  } else {
+    server.send(400, "text/plain", "Use F, B, L, R ou S");
   }
-
-  enviarComandoDaWeb(server.arg("value")[0]);
 }
 
 void setup() {
@@ -159,6 +228,15 @@ void setup() {
   pinMode(IN3, OUTPUT);
   pinMode(IN4, OUTPUT);
   parar();
+
+  esp_timer_create_args_t opcoes = {};
+  opcoes.callback = vigiarMotores;
+  opcoes.name = "parada";
+  if (esp_timer_create(&opcoes, &vigia) != ESP_OK ||
+      esp_timer_start_periodic(vigia, 20000) != ESP_OK) {
+    Serial.println("Falha no temporizador. Controle desativado.");
+    while (true) delay(1000);
+  }
 
   WiFi.mode(WIFI_AP);
   if (!WiFi.softAP(WIFI_SSID, WIFI_PASSWORD)) {
@@ -171,10 +249,12 @@ void setup() {
   }
 
   server.on("/", HTTP_GET, handleRoot);
+  server.on("/cmd", HTTP_POST, handleWebCommand);
   server.on("/cmd", HTTP_GET, handleWebCommand);
   server.begin();
 
-  if (!SerialBT.begin(BLUETOOTH_NAME)) {
+  bluetoothPronto = SerialBT.begin(BLUETOOTH_NAME);
+  if (!bluetoothPronto) {
     Serial.println("Falha ao iniciar o Bluetooth Serial.");
   } else {
     Serial.print("Bluetooth pronto: ");
@@ -183,12 +263,18 @@ void setup() {
 }
 
 void loop() {
-  server.handleClient();
-
-  while (SerialBT.available() > 0) {
-    const char comando = static_cast<char>(SerialBT.read());
-    processarComando(comando);
+  if (!WiFi.softAPgetStationNum()) desconectar(Canal::Web);
+  if (bluetoothPronto) {
+    if (!SerialBT.hasClient()) {
+      desconectar(Canal::Bluetooth);
+      for (int i = 0; i < 64 && SerialBT.available(); ++i) SerialBT.read();
+    } else {
+      // Limite por ciclo para evitar que um fluxo contínuo impeça o atendimento HTTP.
+      for (int i = 0; i < 32 && SerialBT.available(); ++i) {
+        processarComando(static_cast<char>(SerialBT.read()), Canal::Bluetooth);
+      }
+    }
   }
-
-  delay(10);
+  server.handleClient();
+  delay(5);
 }
