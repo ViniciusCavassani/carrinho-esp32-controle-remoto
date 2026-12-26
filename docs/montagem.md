@@ -28,6 +28,23 @@ A ordem das colunas segue o [firmware](../firmware/wifi-bluetooth/carrinho_wifi_
 | R | Girar à direita | 0 | 1 | 0 | 1 |
 | S | Parar | 0 | 0 | 0 | 0 |
 
+## Compilação e teste de lógica
+
+Compilado com Arduino CLI 1.6.1, core ESP32 2.0.17, ESP32 Dev Module e flash de 4 MB. Wi-Fi e Bluetooth juntos excederam o espaço de aplicação padrão de 1.310.720 bytes. O esquema **Minimal SPIFFS** oferece 1.966.080 bytes por aplicação e permitiu compilar. Confirme a capacidade da placa e preserve os dados antes de trocar o esquema, pois os limites das partições mudam.
+
+Em um terminal com Arduino CLI e o core instalado, use uma pasta temporária com os dois arquivos. Os comandos abaixo verificam o programa sem gravar a placa.
+
+```sh
+dir=$(mktemp -d)
+mkdir "$dir/carrinho_wifi_bluetooth"
+cp firmware/wifi-bluetooth/carrinho_wifi_bluetooth.ino firmware/wifi-bluetooth/Controle.h "$dir/carrinho_wifi_bluetooth/"
+arduino-cli compile --fqbn esp32:esp32:esp32:PartitionScheme=min_spiffs "$dir/carrinho_wifi_bluetooth"
+g++ -std=c++11 -Wall -Wextra -Werror tests/controle.cpp -o "$dir/controle"
+"$dir/controle"
+```
+
+O [teste em C++](../tests/controle.cpp) usa a mesma classe do firmware. Verifica o limite de 500 ms, a renovação, o estouro de `millis()`, a desconexão, os comandos inválidos e a disputa entre canais. O navegador foi verificado com respostas HTTP simuladas. A página envia `POST /cmd?value=F` e repete após 120 ms de cada resposta, com `&renovar=1`. Uma renovação vencida recebe 410, um canal ocupado recebe 409. O controle distingue os canais Wi-Fi e Bluetooth. Use só uma página de controle por vez.
+
 ## Verificação proposta
 
 Os valores da tabela vêm da leitura do programa. A validação física segue pendente. Mantenha os motores desconectados durante os testes dos sinais.
@@ -36,7 +53,8 @@ Os valores da tabela vêm da leitura do programa. A validação física segue pe
 2. Verifique as quatro saídas logo após a partida. O comando inicial é de parada.
 3. Pela página local, compare cada comando com a tabela e retorne a `S` após cada caso.
 4. Repita com Bluetooth SPP. Registre qual caractere o aplicativo enviou.
-5. Observe a perda de comunicação com os motores ainda desconectados. Não conte com uma parada automática.
-6. Se avaliar os dois meios juntos, anote a ordem dos comandos no Monitor Serial. Compare os níveis medidos com a última instrução processada.
+5. Interrompa o envio sem enviar `S`. Meça o intervalo entre o último comando recebido e os quatro níveis baixos. O limite lógico é de 500 ms com verificação a cada 20 ms. Meça também o caso de desconexão do cliente Bluetooth ou da última estação Wi-Fi.
+6. Mantenha uma direção ativa em um canal e envie outra pelo segundo. A primeira deve se manter. Envie `S` pelo segundo e confira os quatro níveis baixos. Após parada pela página, o Bluetooth deve enviar `S` ou permanecer em silêncio por pelo menos 500 ms para retomar.
+7. Confirme que a página deixa de renovar ao soltar o botão ou mudar de aba. Uma renovação atrasada após a parada deve ser recusada.
 
 Registre interface, comando, níveis previstos, níveis observados e resultado. Deixe a validação de movimento pendente até verificar a montagem e o comportamento na perda de controle.

@@ -4,7 +4,7 @@
 
 Desenvolvi este carrinho no curso técnico de Eletrônica. Uma página local e um aplicativo Bluetooth enviam os mesmos cinco comandos ao ESP32. Cada comando gera uma combinação de sinais para a ponte H.
 
-> **Estado do projeto.** O carrinho foi construído. A compilação e o funcionamento do firmware combinado ainda precisam de validação. A perda de conexão não provoca parada automática. Para verificar os comandos, mantenha os motores desconectados.
+> **Estado do projeto.** O carrinho foi construído. O firmware combinado compilou para ESP32 Dev Module com flash de 4 MB e partição Minimal SPIFFS. A lógica de parada passou em simulação. O tempo de resposta e as saídas físicas aguardam validação. Para verificar os comandos, mantenha os motores desconectados.
 
 ## Duas entradas, um controle
 
@@ -18,13 +18,16 @@ flowchart TD
     P --> M["Ponte H"]
 ```
 
-A última instrução processada determina as saídas. Não há prioridade entre os controles. A mensagem da página indica o envio do comando. A confirmação de movimento exige observação independente.
+O primeiro canal que envia uma direção assume o controle. Para trocar de canal, envie **S** ou deixe o comando expirar. Qualquer canal pode pedir parada. Se o ESP32 ficar **500 ms sem receber uma direção aceita**, um temporizador que verifica o prazo a cada 20 ms solicita a parada. A página confirma a aceitação do comando pelo ESP32. O movimento real depende do circuito.
+
+- **Página local** — segure uma direção com o mouse, o dedo ou as teclas Espaço ou Enter. Soltar, sair da aba ou perder o foco solicita parada. Se o movimento expirar, solte e pressione de novo.
+- **Bluetooth** — configure o aplicativo para repetir a letra da direção enquanto o botão estiver pressionado, por exemplo a cada 150 ms, e enviar `S` ao soltar. Um único envio gera apenas um pulso de movimento.
 
 ## Preparar a demonstração
 
 1. Confira o [esquema e as divergências de identificação](docs/montagem.md#esquema-original). O desenho não documenta toda a alimentação.
-2. Use uma placa com suporte a Bluetooth Classic SPP. Instale o core ESP32 na Arduino IDE. Abra o [sketch](firmware/wifi-bluetooth/carrinho_wifi_bluetooth.ino) em uma cópia local. Se a IDE solicitar, aceite criar a pasta `carrinho_wifi_bluetooth` para o arquivo de mesmo nome.
-3. Configure uma senha própria na cópia local antes de ativar o ponto de acesso. Selecione placa e porta, verifique a compilação e registre a versão do core.
+2. Use um ESP32 com Bluetooth Classic SPP. Copie [o sketch](firmware/wifi-bluetooth/carrinho_wifi_bluetooth.ino) e [Controle.h](firmware/wifi-bluetooth/Controle.h) para a mesma pasta local chamada `carrinho_wifi_bluetooth`. Abra o arquivo `.ino` na Arduino IDE.
+3. Configure uma senha própria na cópia local e use **Verificar**. Confira o [ambiente de compilação](docs/montagem.md#compilação-e-teste-de-lógica) antes de gravar. A partição padrão testada foi pequena demais. Confira a capacidade da flash e faça backup dos dados antes de mudar as partições.
 4. Com os motores desconectados, abra o Monitor Serial em 115200 baud. Teste cada interface separadamente com a [tabela de sinais](docs/montagem.md#comandos).
 
 | Controle | Como acessar |
@@ -38,6 +41,6 @@ O funcionamento simultâneo das duas interfaces precisa de ensaio. A [documenta�
 
 - [ ] [Confirmar a ponte H e registrar os ensaios](https://github.com/ViniciusCavassani/carrinho-esp32-controle-remoto/issues/1).
 - [ ] Documentar a distribuição da alimentação e a orientação real dos motores.
-- [ ] Avaliar uma parada automática por perda de comandos antes de testar o carrinho em movimento.
+- [ ] Medir o tempo de parada nas saídas quando os comandos cessarem.
 
 [Autoria e créditos](docs/creditos.md) · [Referências consultadas](docs/referencias.md)
