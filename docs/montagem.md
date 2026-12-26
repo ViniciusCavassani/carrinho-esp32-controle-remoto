@@ -12,7 +12,7 @@
 | Lista ilustrada | mini L298N |
 | Referências anteriores do projeto | L298M |
 
-Ainda é preciso conferir a inscrição do componente físico. O desenho também inclui LEDs e diodos. O firmware controla os quatro sinais da ponte e não oferece comandos independentes para os LEDs.
+Para reproduzir a montagem, use a inscrição do componente físico como referência e confira a pinagem na folha de dados correspondente. O desenho também inclui LEDs e diodos. O firmware controla os quatro sinais da ponte e não oferece comandos independentes para os LEDs.
 
 A lista registra uma bateria Ni-MH de 6 V e 2700 mAh. O desenho disponível não esclarece por completo a distribuição da alimentação entre bateria, ESP32 e driver. Confira o módulo real antes de planejar a alimentação.
 
@@ -45,9 +45,9 @@ g++ -std=c++11 -Wall -Wextra -Werror tests/controle.cpp -o "$dir/controle"
 
 O [teste em C++](../tests/controle.cpp) usa a mesma classe do firmware. Verifica o limite de 500 ms, a renovação, o estouro de `millis()`, a desconexão, os comandos inválidos e a disputa entre canais. O navegador foi verificado com respostas HTTP simuladas. A página envia `POST /cmd?value=F` e repete após 120 ms de cada resposta, com `&renovar=1`. Uma renovação vencida recebe 410, um canal ocupado recebe 409. O controle distingue os canais Wi-Fi e Bluetooth. Use só uma página de controle por vez.
 
-## Verificação proposta
+## Roteiro de bancada
 
-Os valores da tabela vêm da leitura do programa. A validação física segue pendente. Mantenha os motores desconectados durante os testes dos sinais.
+A tabela descreve os níveis definidos no firmware. Os testes automatizados verificam a lógica de controle. Eles não medem a tensão nas saídas nem o tempo de frenagem das rodas. Mantenha os motores desconectados durante os testes dos sinais.
 
 1. Registre placa, core, revisão do sketch e resultado da compilação.
 2. Verifique as quatro saídas logo após a partida. O comando inicial é de parada.
@@ -57,4 +57,4 @@ Os valores da tabela vêm da leitura do programa. A validação física segue pe
 6. Mantenha uma direção ativa em um canal e envie outra pelo segundo. A primeira deve se manter. Envie `S` pelo segundo e confira os quatro níveis baixos. Após parada pela página, o Bluetooth deve enviar `S` ou permanecer em silêncio por pelo menos 500 ms para retomar.
 7. Confirme que a página deixa de renovar ao soltar o botão ou mudar de aba. Uma renovação atrasada após a parada deve ser recusada.
 
-Registre interface, comando, níveis previstos, níveis observados e resultado. Deixe a validação de movimento pendente até verificar a montagem e o comportamento na perda de controle.
+Registre interface, comando, níveis previstos, níveis observados e resultado. Antes de conectar os motores, confira a montagem e o comportamento dos sinais quando a conexão é interrompida.
