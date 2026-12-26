@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 250" width="1080" height="250" role="img" aria-labelledby="title desc">
+<title id="title">ESP32 • 500 ms</title><desc id="desc">F = forward. Last accepted command at 240 ms. Stop threshold at 740 ms.</desc>
+<defs><pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="12" cy="12" r="1.2" fill="#233e54"/></pattern></defs>
+<rect x="0" y="0" width="1080" height="250" rx="20" fill="#0d1b2c" stroke="none" stroke-width="2"/>
+<rect x="0" y="0" width="1080" height="250" rx="20" fill="url(#grid)" stroke="none" stroke-width="2"/>
+<text x="41" y="60" font-family="Consolas,DejaVu Sans Mono,monospace" font-size="24" font-weight="600" letter-spacing="0" fill="#82bfff" text-anchor="start">Wi-Fi</text>
+<text x="41" y="148" font-family="Consolas,DejaVu Sans Mono,monospace" font-size="24" font-weight="600" letter-spacing="0" fill="#afc7dc" text-anchor="start">F → S</text>
+<path d="M208 69 V192" stroke="#334c63" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 6"/>
+<text x="208" y="224" font-family="Consolas,DejaVu Sans Mono,monospace" font-size="24" font-weight="600" letter-spacing="0" fill="#f4f9ff" text-anchor="middle">0</text>
+<path d="M331 69 V192" stroke="#334c63" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 6"/>
+<text x="331" y="224" font-family="Consolas,DejaVu Sans Mono,monospace" font-size="24" font-weight="600" letter-spacing="0" fill="#f4f9ff" text-anchor="middle">120</text>
+<path d="M454 69 V192" stroke="#334c63" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 6"/>
+<text x="454" y="224" font-family="Consolas,DejaVu Sans Mono,monospace" font-size="24" font-weight="600" letter-spacing="0" fill="#f4f9ff" text-anchor="middle">240</text>
+<path d="M967 69 V192" stroke="#334c63" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 6"/>
+<text x="967" y="224" font-family="Consolas,DejaVu Sans Mono,monospace" font-size="24" font-weight="600" letter-spacing="0" fill="#f4f9ff" text-anchor="middle">740</text>
+<text x="1030" y="224" font-family="Consolas,DejaVu Sans Mono,monospace" font-size="20" font-weight="600" letter-spacing="0" fill="#afc7dc" text-anchor="middle">ms</text>
+<rect x="185" y="25" width="46" height="46" rx="9" fill="#113f41" stroke="#59efcf" stroke-width="2"/>
+<text x="208" y="57" font-family="Consolas,DejaVu Sans Mono,monospace" font-size="26" font-weight="600" letter-spacing="0" fill="#59efcf" text-anchor="middle">F</text>
+<circle cx="208" cy="123" r="6" fill="#59efcf" stroke="none" stroke-width="2"/>
+<rect x="308" y="25" width="46" height="46" rx="9" fill="#113f41" stroke="#59efcf" stroke-width="2"/>
+<text x="331" y="57" font-family="Consolas,DejaVu Sans Mono,monospace" font-size="26" font-weight="600" letter-spacing="0" fill="#59efcf" text-anchor="middle">F</text>
+<circle cx="331" cy="123" r="6" fill="#59efcf" stroke="none" stroke-width="2"/>
+<rect x="431" y="25" width="46" height="46" rx="9" fill="#113f41" stroke="#59efcf" stroke-width="2"/>
+<text x="454" y="57" font-family="Consolas,DejaVu Sans Mono,monospace" font-size="26" font-weight="600" letter-spacing="0" fill="#59efcf" text-anchor="middle">F</text>
+<circle cx="454" cy="123" r="6" fill="#59efcf" stroke="none" stroke-width="2"/>
+<path d="M169 171 H208 V123 H967" stroke="#59efcf" fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M967 123 V171 H1040" stroke="#ffc56f" fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M489 65 v-13 H932 v13" stroke="#ffc56f" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="642" y="33" width="140" height="37" rx="6" fill="#0d1b2c" stroke="none" stroke-width="2"/>
+<text x="712" y="61" font-family="Consolas,DejaVu Sans Mono,monospace" font-size="25" font-weight="600" letter-spacing="0" fill="#ffc56f" text-anchor="middle">500 ms</text>
+<rect x="944" y="25" width="46" height="46" rx="9" fill="#382f27" stroke="#ffc56f" stroke-width="2"/>
+<text x="967" y="57" font-family="Consolas,DejaVu Sans Mono,monospace" font-size="26" font-weight="600" letter-spacing="0" fill="#ffc56f" text-anchor="middle">S</text>
+<text x="578" y="167" font-family="Consolas,DejaVu Sans Mono,monospace" font-size="23" font-weight="600" letter-spacing="0" fill="#59efcf" text-anchor="middle">1   0   0   1</text>
+</svg>
